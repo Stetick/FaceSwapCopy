@@ -1,0 +1,173 @@
+# FaceSwap App - Onboarding Screens Build Plan
+
+## UX Flow Overview
+
+### Flow 1: First-Time User (The "Stacked Path")
+1. App Launch → Check AsyncStorage for `onboarding_complete`
+2. OnboardingScreen1 → Click "Get Started" → navigate to OnboardingScreen2
+3. OnboardingScreen2 → Click "Get Started" → navigate to OnboardingScreen3
+4. OnboardingScreen3 → Click "Get Started" → navigate to OnboardingScreen4
+5. OnboardingScreen4 → Click "Get Started" → Triggers:
+   - `supabase.auth.signInAnonymously()` (creates profiles row)
+   - `AsyncStorage.setItem('onboarding_complete', 'true')`
+   - `navigation.replace('ChooseVideoScreen')` (prevents back navigation)
+
+### Flow 2: Returning User (The "Hub Path")
+1. App Launch → AsyncStorage finds `onboarding_complete = true`
+2. HomeScreen → Click "START" → navigate to ChooseVideoScreen
+
+### Flow 3: Core Generation Loop (Shared by both flows)
+ChooseVideoScreen → TrimVideoScreen → ChooseFaceScreen → Generate → ProcessingScreen → MyCreationsScreen
+
+---
+
+## Build Tasks
+
+### Phase 1: Build 4 Separate Onboarding Screens
+
+#### Screen 1: OnboardingScreen1.tsx
+**Design:**
+- Black background (#000)
+- Main title: "Ultra Realistic Face Swapping"
+- Subtitle: "Powered by hyper realistic face swapping technology"
+- Blue "Get Started" button (#0ea5e9)
+
+**Logic:**
+- Single button click → `navigation.navigate('OnboardingScreen2')`
+- No backend interaction
+- No AsyncStorage interaction
+
+#### Screen 2: OnboardingScreen2.tsx
+**Design:**
+- Similar layout to Screen 1
+- Different title/subtitle/emoji (TBD based on design)
+
+**Logic:**
+- Single button click → `navigation.navigate('OnboardingScreen3')`
+
+#### Screen 3: OnboardingScreen3.tsx
+**Design:**
+- Similar layout to Screen 1
+- Different title/subtitle/emoji (TBD based on design)
+
+**Logic:**
+- Single button click → `navigation.navigate('OnboardingScreen4')`
+
+#### Screen 4: OnboardingScreen4.tsx
+**Design:**
+- Similar layout to Screen 1
+- Different title/subtitle/emoji (TBD based on design)
+
+**Logic (The "Conversion Event"):**
+- Button click triggers THREE actions:
+  1. `await supabase.auth.signInAnonymously()` → Triggers backend `on_auth_user_created` function
+  2. `await AsyncStorage.setItem('onboarding_complete', 'true')`
+  3. `navigation.replace('ChooseVideoScreen')` → Replace stack to prevent back navigation
+- Show loading state while executing
+- Handle errors with alert
+
+---
+
+### Phase 2: Update Navigation
+
+#### Update `lib/types.ts`
+Add to RootStackParamList:
+OnboardingScreen1: undefined;
+OnboardingScreen2: undefined;
+OnboardingScreen3: undefined;
+OnboardingScreen4: undefined;
+Home: undefined;
+ChooseVideo: undefined;  // Placeholder for next build phase#### Update `App.tsx`
+// On app load:
+- Check AsyncStorage for 'onboarding_complete'
+- If 'true' → initialRouteName = 'Home'
+- If false/null → initialRouteName = 'OnboardingScreen1'
+- Show loading spinner during check
+
+// Register all screens:
+- OnboardingScreen1
+- OnboardingScreen2
+- OnboardingScreen3
+- OnboardingScreen4
+- Home (TestScreen placeholder)---
+
+## Key Implementation Rules
+
+1. **NO shorthand boolean props:** Use `disabled={true}`, not `disabled`
+2. **NO ResizeMode enum:** Use string literals only
+3. **Dark theme:** Background #000, accent #0ea5e9
+4. **Navigation:**
+   - Screens 1-3: Use `navigation.navigate()`
+   - Screen 4: Use `navigation.replace()` to prevent back button
+5. **Screen 4 only:** Contains Supabase auth + AsyncStorage logic
+6. **Screens 1-3:** Simple navigation buttons, no backend interaction
+
+---
+
+## Current Status
+
+- [ ] Build OnboardingScreen1.tsx (NEXT)
+- [ ] Build OnboardingScreen2.tsx
+- [ ] Build OnboardingScreen3.tsx
+- [ ] Build OnboardingScreen4.tsx
+- [ ] Update lib/types.ts
+- [ ] Update App.tsx with onboarding routing logic
+- [ ] Test complete flow
+
+---
+
+## Temporary Note
+
+Screen 4 will navigate to `ChooseVideoScreen` once built. For now, we can use `Home` as a placeholder for testing.
+
+
+
+# Build OnboardingScreen (Screens 1-4)
+
+## Overview
+
+Create the initial onboarding experience with 4 swipeable slides and implement anonymous authentication flow according to the backend contract.
+
+## Changes Required
+
+### 1. Create `screens/OnboardingScreen.tsx`
+
+- Build 4-slide carousel using FlatList with `horizontal={true}` and `pagingEnabled={true}`
+- Each slide: emoji, title, description (content from my previous code suggestion)
+- Add pagination dots showing current slide
+- "Get Started" button only appears on slide 4
+- On button click:
+  - Call `supabase.auth.signInAnonymously()` (triggers backend `on_auth_user_created` function)
+  - Store `AsyncStorage.setItem('onboarding_complete', 'true')`
+  - Navigate to `Home` screen (placeholder until ChooseVideoScreen is built)
+- Handle loading states and errors appropriately
+
+### 2. Update `lib/types.ts`
+
+Add to RootStackParamList:
+
+```typescript
+Onboarding: undefined;
+Home: undefined;
+```
+
+### 3. Update `App.tsx`
+
+- Add `useState` and `useEffect` to check onboarding status on app load
+- Read `AsyncStorage.getItem('onboarding_complete')`
+- Set `initialRouteName` based on result:
+  - If `'true'`: start at `Home` 
+  - If `false` or `null`: start at `Onboarding`
+- Show loading spinner while checking status
+- Register OnboardingScreen in Stack.Navigator
+
+### 4. Temporary Navigation Target
+
+Since ChooseVideoScreen doesn't exist yet, OnboardingScreen will navigate to `Home` (currently TestScreen). This will be updated in the next iteration when ChooseVideoScreen is built.
+
+## Key Implementation Notes
+
+- Follow NO shorthand boolean props rule: use `horizontal={true}` not `horizontal`
+- No ResizeMode enum usage
+- Use expo-constants for Supabase config (already done in supabase.ts)
+- All styling follows dark theme (#000 background, #0ea5e9 accent)
